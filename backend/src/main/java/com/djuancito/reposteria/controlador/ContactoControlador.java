@@ -29,8 +29,20 @@ public class ContactoControlador {
     
     @PostMapping
     public Contacto recibirMensaje(@RequestBody Contacto contacto) {
+        String emailAutenticado = obtenerEmailAutenticado();
+        return contactoServicio.guardarMensaje(contacto, emailAutenticado);
+    }
 
-        return contactoServicio.guardarMensaje(contacto);
+    private String obtenerEmailAutenticado() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
+        }
+        String principalName = authentication.getName();
+        if (principalName == null || principalName.isBlank() || "anonymousUser".equals(principalName)) {
+            return null;
+        }
+        return principalName;
     }
 
     @GetMapping("/mi-historial")

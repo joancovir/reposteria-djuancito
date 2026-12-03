@@ -86,16 +86,49 @@
   color: #2e7d32;
 }
 
-.resumen-pedido-card {
-  position: sticky;
-  top: 90px;
-  z-index: 20;
+.mi-pedido-col-items,
+.mi-pedido-col-resumen,
+.mi-pedido-item-detalle {
+  min-width: 0;
 }
 
-@media (max-width: 991px) {
+.mi-pedido-item-cabecera {
+  gap: 1rem;
+}
+
+.mi-pedido-item-precio {
+  flex-shrink: 0;
+}
+
+.resumen-pedido-card {
+  position: sticky;
+  top: 96px;
+  z-index: 1;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1199.98px) {
+  :host-context(.client-layout) .resumen-pedido-card {
+    position: static;
+    top: auto;
+  }
+}
+
+@media (max-width: 991.98px) {
   .resumen-pedido-card {
     position: static;
     top: auto;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .mi-pedido-item-cabecera {
+    flex-direction: column;
+  }
+
+  .mi-pedido-item-precio {
+    text-align: left !important;
+    width: 100%;
   }
 }
 

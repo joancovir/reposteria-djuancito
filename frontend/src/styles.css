@@ -27,7 +27,7 @@ body {
   background-attachment: fixed;
   color: var(--color-texto);
   line-height: 1.5;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body::before {

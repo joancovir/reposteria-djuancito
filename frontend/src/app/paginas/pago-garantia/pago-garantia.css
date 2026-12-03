@@ -27,7 +27,31 @@
   box-shadow: 0 10px 25px rgba(40, 167, 69, 0.4) !important;
 }
 
-/* Fondo oscuro en modal QR */
-#qrModal .modal-content {
-  background: rgba(255, 255, 255, 0.95) !important;
+/* Modal controlado por Angular (sin depender de scripts externos) */
+.pago-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 1055;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.pago-modal-dialog {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+}
+
+.pago-modal-dialog.pago-modal-lg {
+  max-width: 720px;
+}
+
+/* Fondo oscuro en modal QR para contrastar con texto blanco */
+.qr-modal-content {
+  background: #1f242a !important;
+  color: #ffffff;
 }

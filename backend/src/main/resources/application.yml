@@ -27,7 +27,7 @@ spring:
     static-path-pattern: /**
   web:
     resources:
-      static-locations: classpath:/static/,file:./static/,file:/app/static/
+      static-locations: file:./static/,file:/app/static/,classpath:/static/
 
 jwt:
   secret: ${JWT_SECRET:413F4428472B4B6250655368566D5970337336763979244226452948404D6351}
@@ -35,3 +35,10 @@ jwt:
 server:
   port: ${PORT:8080}
   address: 0.0.0.0
+
+jira:
+  base-url: ${JIRA_BASE_URL:}
+  email: ${JIRA_EMAIL:}
+  api-token: ${JIRA_API_TOKEN:}
+  service-desk-id: ${JIRA_SERVICE_DESK_ID:1}
+  support-request-type-id: ${JIRA_SUPPORT_REQUEST_TYPE_ID:1}

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,22 +27,51 @@ export class PagoGarantia implements OnInit {
   qrList: QrPago[] = [];
   qrAmpliado = '';
   codigoOperacion = '';
-  metodoSeleccionado: 'yape' | 'plin' = 'yape'; // NUEVO
+  metodoSeleccionado: 'yape' | 'plin' = 'yape';
+
+  cargandoQr = true;
+  errorCargaQr: string | null = null;
+  errorPedido: string | null = null;
+  procesandoPago = false;
+  errorPago: string | null = null;
+  mostrarModalQr = false;
+  mostrarModalExito = false;
 
   private apiUrl = environment.apiUrl;
 
   constructor(private http: HttpClient, private router: Router) {}
 
   ngOnInit() {
+    this.inicializarCheckout();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey() {
+    if (this.mostrarModalQr) {
+      this.cerrarQr();
+    } else if (this.mostrarModalExito) {
+      this.cerrarModalExito();
+    }
+  }
+
+  inicializarCheckout() {
+    this.errorPedido = null;
+    this.errorPago = null;
     this.cargarDatosPedido();
-    this.cargarQrDesdeBackend();
+    if (!this.errorPedido) {
+      this.cargarQrDesdeBackend();
+    }
+  }
+
+  reintentarCheckout() {
+    this.inicializarCheckout();
   }
 
   cargarDatosPedido() {
     const pagoStr = localStorage.getItem('pago_garantia');
     if (!pagoStr) {
-      alert('No hay pedido pendiente');
-      this.router.navigate(['/cliente/mi-pedido']);
+      this.errorPedido = 'No encontramos un pedido pendiente de pago. Vuelve a tu carrito o revisa tus pedidos.';
+      this.cargandoQr = false;
       return;
     }
     try {
@@ -50,56 +79,93 @@ export class PagoGarantia implements OnInit {
       this.pedidoId = pago.pedidoId || null;
       this.garantia = Number(pago.garantia) || 0;
       this.resto = Number(pago.resto) || 0;
-      if (!this.pedidoId) throw new Error();
-    } catch (e) {
-      alert('Error en datos del pedido');
-      this.router.navigate(['/cliente/mi-pedido']);
+      if (!this.pedidoId) {
+        throw new Error('Pedido sin identificador');
+      }
+    } catch {
+      this.errorPedido = 'Los datos del pedido están incompletos o dañados. Vuelve a tu carrito para intentarlo de nuevo.';
+      this.cargandoQr = false;
     }
   }
 
   cargarQrDesdeBackend() {
+    this.cargandoQr = true;
+    this.errorCargaQr = null;
     this.http.get<QrPago[]>(`${this.apiUrl}/config/qr/activos`).subscribe({
-      next: (data) => this.qrList = data,
-      error: () => alert('No se pudieron cargar los métodos de pago')
+      next: (data) => {
+        this.qrList = Array.isArray(data) ? data : [];
+        this.cargandoQr = false;
+        if (this.qrList.length === 0) {
+          this.errorCargaQr = 'No hay métodos de pago QR disponibles en este momento.';
+        }
+      },
+      error: (err) => {
+        console.error('Error cargando QR activos:', err);
+        this.cargandoQr = false;
+        this.errorCargaQr = 'No pudimos conectar con el servicio de pagos para mostrar los códigos QR. Revisa tu conexión e inténtalo de nuevo.';
+      }
     });
   }
 
   confirmarPagoGarantia() {
+    this.errorPago = null;
+
     if (!this.codigoOperacion?.trim()) {
-      alert('Por favor ingresa el código de operación');
+      this.errorPago = 'Por favor ingresa el código de operación de tu transferencia.';
       return;
     }
     if (!this.pedidoId) {
-      alert('Error: pedido no válido');
+      this.errorPago = 'No se encontró un pedido válido para asociar este pago.';
+      return;
+    }
+    if (this.procesandoPago) {
       return;
     }
 
+    this.procesandoPago = true;
     this.http.post(`${this.apiUrl}/pedidos/${this.pedidoId}/pago-garantia`, {
       codigoOperacion: this.codigoOperacion.trim(),
-      metodo: this.metodoSeleccionado  // GUARDAMOS SI FUE YAPE O PLIN
+      metodo: this.metodoSeleccionado
     }).subscribe({
-      next: () => this.mostrarExito(),
+      next: () => {
+        this.procesandoPago = false;
+        this.mostrarExito();
+      },
       error: (err) => {
-        alert('Error: ' + (err.error?.message || 'Inténtalo más tarde'));
+        this.procesandoPago = false;
+        console.error('Error confirmando pago:', err);
+        if (err.status === 401 || err.status === 403) {
+          this.errorPago = 'Tu sesión expiró o no tienes permisos para confirmar este pago. Inicia sesión e inténtalo de nuevo.';
+          return;
+        }
+        const msg = typeof err.error === 'string'
+          ? err.error
+          : (err.error?.message || 'No pudimos registrar tu pago en este momento. Inténtalo de nuevo.');
+        this.errorPago = msg;
       }
     });
   }
 
   abrirQr(url: string) {
     this.qrAmpliado = url;
-    const modal = document.getElementById('qrModal');
-    if (modal) {
-      const bs = (window as any).bootstrap;
-      new bs.Modal(modal).show();
-    }
+    this.mostrarModalQr = true;
+  }
+
+  cerrarQr() {
+    this.mostrarModalQr = false;
   }
 
   mostrarExito() {
-    const modal = document.getElementById('modalPagoExitoso');
-    if (modal) {
-      const bs = (window as any).bootstrap;
-      new bs.Modal(modal).show();
-    }
     localStorage.removeItem('pago_garantia');
+    this.mostrarModalExito = true;
+  }
+
+  cerrarModalExito() {
+    this.mostrarModalExito = false;
+  }
+
+  irAMisPedidos() {
+    this.mostrarModalExito = false;
+    this.router.navigate(['/cliente/historial-pedidos']);
   }
 }

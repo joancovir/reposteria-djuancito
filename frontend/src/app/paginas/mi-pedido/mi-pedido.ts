@@ -30,6 +30,8 @@ export class MiPedido implements OnInit, OnDestroy {
   porcentajeGarantia = 50;
   opcionesGarantia: number[] = [];
   adicionalesDisponibles: Adicional[] = [];
+  procesandoPedido = false;
+  errorPedido: string | null = null;
   private apiUrl = environment.apiUrl;
   private carritoSub!: Subscription;
 
@@ -124,29 +126,40 @@ export class MiPedido implements OnInit, OnDestroy {
   }
 
   confirmarPedido() {
-    const token = localStorage.getItem('jwt_token');
-    if (!token) {
+    if (this.procesandoPedido || this.itemsDelCarrito.length === 0) {
+      return;
+    }
+
+    this.errorPedido = null;
+    const token = this.autenticacionService.obtenerToken();
+    if (!token || !this.autenticacionService.estaLogueado()) {
       localStorage.setItem('redirect_after_login', '/cliente/mi-pedido');
-      alert('¡Debes iniciar sesión para confirmar tu pedido!');
-      this.router.navigate(['/iniciar-sesion']);
+      this.errorPedido = 'Tu sesión expiró o aún no has iniciado sesión. Redirigiendo...';
+      this.router.navigate(['/iniciar-sesion'], {
+        queryParams: { returnUrl: '/cliente/mi-pedido' }
+      });
       return;
     }
 
     const usuarioActual = this.autenticacionService.obtenerUsuarioActual();
     if (!usuarioActual?.usuarioId) {
       localStorage.setItem('redirect_after_login', '/cliente/mi-pedido');
-      this.router.navigate(['/iniciar-sesion']);
+      this.router.navigate(['/iniciar-sesion'], {
+        queryParams: { returnUrl: '/cliente/mi-pedido' }
+      });
       return;
     }
 
     const detalles = this.itemsDelCarrito.map((item: any) => {
       const adicionalesCompletos = (item.personalizacion?.adicionalesSeleccionados || []).map((id: number) => {
         const adicional = this.adicionalesDisponibles.find(a => a.adicionalId === id);
+        const costo = Number(adicional?.costoAdicional || 0);
         return {
           adicionalId: id,
           nombre: adicional?.nombre || 'Adicional',
           categoria: adicional?.categoria || '',
-          costoAdicional: adicional?.costoAdicional || 0
+          precio: costo,
+          costoAdicional: costo
         };
       });
       return {
@@ -166,21 +179,25 @@ export class MiPedido implements OnInit, OnDestroy {
     const request = {
       usuarioId: Number(usuarioActual.usuarioId),
       detalles: detalles,
-      subtotal: this.subtotal.toFixed(2),
-      garantiaPagada: this.garantia.toFixed(2),
-      resto: this.resto.toFixed(2),
-      total: this.subtotal.toFixed(2)
+      subtotal: Number(this.subtotal.toFixed(2)),
+      garantiaPagada: Number(this.garantia.toFixed(2)),
+      resto: Number(this.resto.toFixed(2)),
+      total: Number(this.subtotal.toFixed(2))
     };
 
-    console.log('ENVIANDO PEDIDO:', JSON.stringify(request, null, 2));
     const headers = new HttpHeaders({
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json'
     });
 
+    this.procesandoPedido = true;
     this.http.post<any>(`${this.apiUrl}/pedidos`, request, { headers }).subscribe({
       next: (res) => {
-        console.log('PEDIDO CREADO CON ÉXITO:', res);
+        this.procesandoPedido = false;
+        if (!res?.pedidoId) {
+          this.errorPedido = 'El pedido se registró sin identificador válido. Revisa "Mis Pedidos" antes de reintentar.';
+          return;
+        }
 
         // Guardar datos para el pago
         localStorage.setItem('pago_garantia', JSON.stringify({
@@ -198,8 +215,20 @@ export class MiPedido implements OnInit, OnDestroy {
         this.router.navigate(['/cliente/pago-garantia']);
       },
       error: (err) => {
-        console.error('ERROR FINAL:', err);
-        alert('Error: ' + (err.error?.message || 'No se pudo crear el pedido'));
+        this.procesandoPedido = false;
+        console.error('Error al confirmar pedido:', err);
+        if (err.status === 401 || err.status === 403) {
+          localStorage.setItem('redirect_after_login', '/cliente/mi-pedido');
+          this.errorPedido = 'Tu sesión venció. Inicia sesión nuevamente para completar la compra.';
+          this.router.navigate(['/iniciar-sesion'], {
+            queryParams: { returnUrl: '/cliente/mi-pedido' }
+          });
+          return;
+        }
+        const backendMsg = typeof err.error === 'string'
+          ? err.error
+          : (err.error?.message || 'No se pudo crear el pedido. Intenta de nuevo.');
+        this.errorPedido = backendMsg;
       }
     });
   }

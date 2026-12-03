@@ -5,6 +5,7 @@ import com.djuancito.reposteria.entidad.dto.PedidoRequestDTO;
 import com.djuancito.reposteria.entidad.dto.DetalleRequestDTO;
 import com.djuancito.reposteria.entidad.dto.AdicionalDTO;
 import com.djuancito.reposteria.repositorio.*;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -124,7 +125,72 @@ public class PedidoServicio {
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
         pedido.setMontoGarantia(montoGarantia);
 
-        return pedidoRepo.save(pedido);
+        Pedido guardado = pedidoRepo.save(pedido);
+        inicializarDetalles(guardado);
+        return guardado;
+    }
+
+    @Transactional
+    public Pago registrarPagoGarantia(Integer pedidoId, String codigoOperacion, MetodoPago metodo) {
+        Pedido pedido = pedidoRepo.findById(pedidoId).orElse(null);
+        if (pedido == null) {
+            return null;
+        }
+
+        BigDecimal monto = pedido.getGarantiaPagada();
+        if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
+            monto = pedido.getMontoGarantia() != null ? pedido.getMontoGarantia() : BigDecimal.ZERO;
+            if (monto.compareTo(BigDecimal.ZERO) > 0) {
+                pedido.setGarantiaPagada(monto);
+                if (pedido.getTotal() != null) {
+                    pedido.setResto(pedido.getTotal().subtract(monto).max(BigDecimal.ZERO));
+                }
+            }
+        }
+
+        Pago pago = null;
+        if (pedido.getPagos() != null) {
+            pago = pedido.getPagos().stream()
+                    .filter(p -> p.getTipoPago() == TipoPago.GARANTIA
+                            && "PENDIENTE_VALIDACION".equalsIgnoreCase(p.getCodigoOperacion()))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        if (pago == null) {
+            pago = new Pago();
+            pago.setPedido(pedido);
+            pago.setTipoPago(TipoPago.GARANTIA);
+            if (pedido.getPagos() == null) {
+                pedido.setPagos(new ArrayList<>());
+            }
+            pedido.getPagos().add(pago);
+        }
+
+        pago.setMontoAbonado(monto);
+        pago.setFechaPago(LocalDateTime.now());
+        pago.setMetodo(metodo != null ? metodo : MetodoPago.yape);
+        pago.setCodigoOperacion(codigoOperacion.trim());
+        pago.setEstado(EstadoPago.pendiente_validacion);
+
+        Pedido pedidoActualizado = pedidoRepo.save(pedido);
+        List<Pago> pagos = pedidoActualizado.getPagos();
+        return pagos != null && !pagos.isEmpty() ? pagos.get(pagos.size() - 1) : pago;
+    }
+
+    private void inicializarDetalles(Pedido pedido) {
+        if (pedido == null || pedido.getDetalles() == null) {
+            return;
+        }
+        Hibernate.initialize(pedido.getDetalles());
+        pedido.getDetalles().forEach(detalle -> {
+            if (detalle.getProducto() != null) {
+                Hibernate.initialize(detalle.getProducto());
+            }
+            if (detalle.getPersonalizacion() != null) {
+                Hibernate.initialize(detalle.getPersonalizacion().getAdicionalesSeleccionados());
+            }
+        });
     }
 
     @Transactional(readOnly = true)

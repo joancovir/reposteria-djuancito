@@ -97,8 +97,15 @@ export class HistorialPedidos implements OnInit {
     return 'bg-secondary text-white';
   }
 
+  private obtenerPagoPrincipal(pedido: any): any {
+    const pagos = pedido?.pagos;
+    if (!Array.isArray(pagos) || pagos.length === 0) return null;
+    const real = [...pagos].reverse().find(p => p?.codigoOperacion && p.codigoOperacion !== 'PENDIENTE_VALIDACION');
+    return real || pagos[pagos.length - 1];
+  }
+
   getEstadoPagoTexto(pedido: any): string {
-    const pago = pedido.pagos?.[0];
+    const pago = this.obtenerPagoPrincipal(pedido);
     if (!pago) return "Sin pago registrado";
     if (pago.estado === 'validado' && pago.tipoPago === 'TOTAL') return "¡Pago completo recibido!";
     if (pago.estado === 'validado') return "Garantía recibida";
@@ -106,14 +113,14 @@ export class HistorialPedidos implements OnInit {
   }
 
   getEstadoPagoBadge(pedido: any): string {
-    const pago = pedido.pagos?.[0];
+    const pago = this.obtenerPagoPrincipal(pedido);
     if (!pago) return "SIN PAGO";
     if (pago.estado === 'validado') return pago.tipoPago === 'TOTAL' ? "PAGADO" : "GARANTÍA";
     return "PENDIENTE";
   }
 
   getEstadoPagoClass(pedido: any): string {
-    const pago = pedido.pagos?.[0];
+    const pago = this.obtenerPagoPrincipal(pedido);
     if (!pago) return "bg-secondary";
     if (pago.estado === 'validado') {
       return pago.tipoPago === 'TOTAL' ? "bg-success text-white" : "bg-info text-white";
@@ -122,7 +129,7 @@ export class HistorialPedidos implements OnInit {
   }
 
   getDetallePago(pedido: any): string {
-    const pago = pedido.pagos?.[0];
+    const pago = this.obtenerPagoPrincipal(pedido);
     if (!pago) return "";
     return `${pago.metodo?.toUpperCase() || 'Método'} ${pago.codigoOperacion ? '• Op: ' + pago.codigoOperacion : ''}`;
   }

@@ -94,7 +94,7 @@ public class PedidoControlador {
     @PostMapping
     public ResponseEntity<?> crearPedido(@RequestBody PedidoRequestDTO dto) {
         if (dto == null || dto.getDetalles() == null || dto.getDetalles().isEmpty()) {
-            return ResponseEntity.badRequest().body("El pedido debe contener al menos un producto.");
+            return ResponseEntity.badRequest().body(Map.of("message", "El pedido debe contener al menos un producto."));
         }
 
         // Si usuarioId no viene en el body, resolverlo desde el contexto de seguridad
@@ -106,7 +106,7 @@ public class PedidoControlador {
         }
 
         if (dto.getUsuarioId() == null) {
-            return ResponseEntity.badRequest().body("No se pudo identificar al usuario para asignar el pedido. Por favor inicia sesión.");
+            return ResponseEntity.badRequest().body(Map.of("message", "No se pudo identificar al usuario para asignar el pedido. Por favor inicia sesión."));
         }
 
         try {
@@ -127,23 +127,10 @@ public class PedidoControlador {
                 pagoServicio.guardar(pagoGarantia);
             }
 
-            // Inicializar detalles para el frontend
-            if (pedido.getDetalles() != null) {
-                Hibernate.initialize(pedido.getDetalles());
-                pedido.getDetalles().forEach(detalle -> {
-                    if (detalle.getProducto() != null) {
-                        Hibernate.initialize(detalle.getProducto());
-                    }
-                    if (detalle.getPersonalizacion() != null) {
-                        Hibernate.initialize(detalle.getPersonalizacion().getAdicionalesSeleccionados());
-                    }
-                });
-            }
-
             return ResponseEntity.ok(pedido);
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.status(500).body("Error al crear el pedido: " + e.getMessage());
+            return ResponseEntity.status(500).body(Map.of("message", "Error al crear el pedido: " + e.getMessage()));
         }
     }
 
@@ -154,12 +141,22 @@ public class PedidoControlador {
 
         String codigoOperacion = body.get("codigoOperacion");
         if (codigoOperacion == null || codigoOperacion.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body("El código de operación es requerido.");
+            return ResponseEntity.badRequest().body(Map.of("message", "El código de operación es requerido."));
         }
 
         Pedido pedido = pedidoServicio.obtenerPorId(pedidoId);
         if (pedido == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(404).body(Map.of("message", "Pedido no encontrado."));
+        }
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getName())) {
+            boolean esAdmin = auth.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_Administrador".equals(a.getAuthority()) || "Administrador".equals(a.getAuthority()));
+            String emailPedido = pedido.getUsuario() != null ? pedido.getUsuario().getEmail() : null;
+            if (!esAdmin && emailPedido != null && !emailPedido.equalsIgnoreCase(auth.getName())) {
+                return ResponseEntity.status(403).body(Map.of("message", "No tienes permiso para registrar el pago de este pedido."));
+            }
         }
 
         String metodoStr = body.get("metodo");
@@ -174,16 +171,10 @@ public class PedidoControlador {
             }
         }
 
-        Pago pago = new Pago();
-        pago.setPedido(pedido);
-        pago.setMontoAbonado(pedido.getGarantiaPagada() != null ? pedido.getGarantiaPagada() : BigDecimal.ZERO);
-        pago.setFechaPago(LocalDateTime.now());
-        pago.setTipoPago(TipoPago.GARANTIA);
-        pago.setMetodo(metodo);
-        pago.setCodigoOperacion(codigoOperacion.trim());
-        pago.setEstado(EstadoPago.pendiente_validacion);
-
-        Pago guardado = pagoServicio.guardar(pago);
+        Pago guardado = pedidoServicio.registrarPagoGarantia(pedidoId, codigoOperacion, metodo);
+        if (guardado == null) {
+            return ResponseEntity.status(404).body(Map.of("message", "Pedido no encontrado."));
+        }
         return ResponseEntity.ok(guardado);
     }
 
