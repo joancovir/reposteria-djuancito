@@ -1,0 +1,134 @@
+<div class="auth-page">
+  <div class="branding-column">
+    <div class="branding-content">
+      <a routerLink="/" class="logo-link">
+        <img src="assets/imagenes/logo.png" alt="Logo de D.Juancito" class="logo-img">
+        <h2>D.Juancito</h2>
+      </a>
+      <p class="slogan">"Donde el Sabor se Convierte en Recuerdo"</p>
+    </div>
+  </div>
+
+  <div class="form-column">
+    <div class="auth-form">
+      <h2>Restablecer Contraseña</h2>
+
+      <!-- Verificando enlace -->
+      <div *ngIf="verificandoToken" class="text-center py-4">
+        <div class="spinner-border text-warning mb-3" role="status" aria-hidden="true"></div>
+        <p class="text-muted mb-0">Verificando enlace de recuperación...</p>
+      </div>
+
+      <!-- Enlace inválido o expirado -->
+      <div *ngIf="!verificandoToken && !tokenValido && !mensajeExito">
+        <div class="alert alert-danger d-flex align-items-start gap-2 mb-4 py-3 px-3 rounded-3" role="alert">
+          <i class="bi bi-x-circle-fill flex-shrink-0 mt-1"></i>
+          <div>{{ errorTokenMensaje }}</div>
+        </div>
+
+        <a routerLink="/recuperar-contrasena" class="btn-submit d-block text-center text-decoration-none mb-3">
+          Solicitar nuevo enlace
+        </a>
+
+        <div class="auth-links text-center mt-3">
+          <a routerLink="/iniciar-sesion" class="fw-bold">Volver a Iniciar Sesión</a>
+        </div>
+      </div>
+
+      <!-- Contraseña actualizada con éxito -->
+      <div *ngIf="mensajeExito">
+        <div class="alert alert-success d-flex align-items-start gap-2 mb-4 py-3 px-3 rounded-3" role="status">
+          <i class="bi bi-check-circle-fill flex-shrink-0 mt-1"></i>
+          <div>{{ mensajeExito }}</div>
+        </div>
+
+        <a routerLink="/iniciar-sesion" class="btn-submit d-block text-center text-decoration-none">
+          Ir a Iniciar Sesión
+        </a>
+      </div>
+
+      <!-- Formulario de nueva contraseña -->
+      <ng-container *ngIf="!verificandoToken && tokenValido && !mensajeExito">
+        <p class="subtitle">Ingresa y confirma tu nueva contraseña para recuperar el acceso a tu cuenta.</p>
+
+        <div *ngIf="mensajeError" class="alert alert-danger d-flex align-items-start gap-2 mb-3 py-2 px-3 rounded-3" role="alert">
+          <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
+          <div>
+            {{ mensajeError }}
+            <div class="mt-2">
+              <a routerLink="/recuperar-contrasena" class="fw-bold text-danger">Solicitar nuevo enlace</a>
+            </div>
+          </div>
+        </div>
+
+        <form [formGroup]="resetForm" (ngSubmit)="onSubmit()" class="needs-validation">
+          <div class="form-group mb-3">
+            <label for="nuevaPassword" class="form-label">Nueva Contraseña</label>
+            <div class="password-input-wrapper">
+              <input
+                [type]="mostrarNuevaPassword ? 'text' : 'password'"
+                id="nuevaPassword"
+                class="form-control password-control"
+                formControlName="nuevaPassword"
+                placeholder="Mínimo 6 caracteres"
+                [class.is-invalid]="resetForm.get('nuevaPassword')?.invalid && resetForm.get('nuevaPassword')?.touched">
+              <button
+                type="button"
+                class="btn-toggle-password"
+                (click)="toggleMostrarNuevaPassword()"
+                [attr.aria-label]="mostrarNuevaPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
+                [attr.aria-pressed]="mostrarNuevaPassword">
+                <i class="bi" [ngClass]="mostrarNuevaPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <div class="invalid-feedback d-block" *ngIf="resetForm.get('nuevaPassword')?.touched && resetForm.get('nuevaPassword')?.hasError('required')">
+              La nueva contraseña es obligatoria
+            </div>
+            <div class="invalid-feedback d-block" *ngIf="resetForm.get('nuevaPassword')?.touched && resetForm.get('nuevaPassword')?.hasError('minlength')">
+              La contraseña debe tener al menos 6 caracteres
+            </div>
+          </div>
+
+          <div class="form-group mb-4">
+            <label for="confirmarPassword" class="form-label">Confirmar Nueva Contraseña</label>
+            <div class="password-input-wrapper">
+              <input
+                [type]="mostrarConfirmarPassword ? 'text' : 'password'"
+                id="confirmarPassword"
+                class="form-control password-control"
+                formControlName="confirmarPassword"
+                placeholder="Repite tu nueva contraseña"
+                [class.is-invalid]="(resetForm.get('confirmarPassword')?.invalid || resetForm.hasError('passwordMismatch')) && resetForm.get('confirmarPassword')?.touched">
+              <button
+                type="button"
+                class="btn-toggle-password"
+                (click)="toggleMostrarConfirmarPassword()"
+                [attr.aria-label]="mostrarConfirmarPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'"
+                [attr.aria-pressed]="mostrarConfirmarPassword">
+                <i class="bi" [ngClass]="mostrarConfirmarPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <div class="invalid-feedback d-block" *ngIf="resetForm.get('confirmarPassword')?.touched && resetForm.get('confirmarPassword')?.hasError('required')">
+              Confirma la nueva contraseña
+            </div>
+            <div class="invalid-feedback d-block" *ngIf="resetForm.get('confirmarPassword')?.touched && resetForm.hasError('passwordMismatch')">
+              Las contraseñas no coinciden
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn-submit w-100 d-flex justify-content-center align-items-center gap-2"
+            [disabled]="resetForm.invalid || cargando">
+            <span *ngIf="cargando" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            <span>{{ cargando ? 'Guardando contraseña...' : 'Guardar nueva contraseña' }}</span>
+          </button>
+
+          <div class="auth-links text-center mt-4">
+            <a routerLink="/iniciar-sesion" class="fw-bold">Volver a Iniciar Sesión</a>
+          </div>
+        </form>
+      </ng-container>
+    </div>
+  </div>
+</div>

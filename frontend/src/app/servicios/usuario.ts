@@ -35,6 +35,23 @@ private apiUrl = environment.apiUrl + '/usuarios';
   cambiarPassword(passwordData: PasswordChangeDTO): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/cambiar-password`, passwordData);
   }
+
+  solicitarRecuperacionPassword(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/recuperar-password`, { email });
+  }
+
+  validarTokenRecuperacion(token: string): Observable<{ valid: boolean; message: string }> {
+    return this.http.get<{ valid: boolean; message: string }>(`${this.apiUrl}/recuperar-password/validar`, {
+      params: { token }
+    });
+  }
+
+  restablecerPassword(token: string, nuevaPassword: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.apiUrl}/restablecer-password`, {
+      token,
+      nuevaPassword
+    });
+  }
   obtenerTodosLosUsuarios(): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(`${this.apiUrl}/todos`);
   }

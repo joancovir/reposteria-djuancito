@@ -41,20 +41,30 @@
 
         <div class="form-group mb-4">
           <label for="password" class="form-label">Contraseña</label>
-          <input 
-            type="password" 
-            id="password" 
-            class="form-control" 
-            formControlName="password" 
-            placeholder="••••••••"
-            [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
-          <div class="invalid-feedback">
+          <div class="password-input-wrapper">
+            <input 
+              [type]="mostrarPassword ? 'text' : 'password'" 
+              id="password" 
+              class="form-control password-control" 
+              formControlName="password" 
+              placeholder="••••••••"
+              [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="toggleMostrarPassword()"
+              [attr.aria-label]="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="mostrarPassword">
+              <i class="bi" [ngClass]="mostrarPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+            </button>
+          </div>
+          <div class="invalid-feedback d-block" *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
             La contraseña es obligatoria
           </div>
         </div>
 
         <div class="form-options mb-4">
-          <a href="#" class="forgot-password">¿Olvidaste tu contraseña?</a>
+          <a routerLink="/recuperar-contrasena" class="forgot-password">¿Olvidaste tu contraseña?</a>
         </div>
         
         <button 

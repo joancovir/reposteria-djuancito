@@ -4,6 +4,8 @@ import { Inicio } from './paginas/inicio/inicio';
 import { CatalogoComponent } from './paginas/catalogo/catalogo';
 import { RegistroComponent } from './paginas/registro/registro';
 import { IniciarSesion } from './paginas/iniciar-sesion/iniciar-sesion';
+import { RecuperarContrasena } from './paginas/recuperar-contrasena/recuperar-contrasena';
+import { RestablecerContrasena } from './paginas/restablecer-contrasena/restablecer-contrasena';
 import { MiPedido } from './paginas/mi-pedido/mi-pedido';
 import { Admin } from './disenos/admin/admin';
 import { Dashboard } from './paginas/admin/dashboard/dashboard';
@@ -41,6 +43,8 @@ export const routes: Routes = [
     { path: 'catalogo', component: CatalogoComponent },
     { path: 'registrar', component: RegistroComponent },
     { path: 'iniciar-sesion', component: IniciarSesion },
+    { path: 'recuperar-contrasena', component: RecuperarContrasena },
+    { path: 'restablecer-contrasena', component: RestablecerContrasena },
     { path: 'personalizar-torta', component: PersonalizarTorta },
     { path: 'mi-pedido',component: MiPedido },    
     { path: 'checkout',component: Checkout},

@@ -38,6 +38,9 @@ export class MiPerfil implements OnInit {
   exitoMensajePerfil: string | null = null;
   errorMensajePassword: string | null = null;
   exitoMensajePassword: string | null = null;
+  mostrarPasswordActual = false;
+  mostrarNuevaPassword = false;
+  mostrarConfirmarPassword = false;
 
   private usuarioService = inject(UsuarioService);
   private fb = inject(FormBuilder);

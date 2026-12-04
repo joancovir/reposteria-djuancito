@@ -46,7 +46,17 @@
   <form [formGroup]="passwordForm" (ngSubmit)="cambiarPassword()">
     <div class="form-group">
       <label for="passwordActual">Contraseña Actual</label>
-      <input type="password" id="passwordActual" formControlName="passwordActual" class="form-control">
+      <div class="password-input-wrapper">
+        <input [type]="mostrarPasswordActual ? 'text' : 'password'" id="passwordActual" formControlName="passwordActual" class="form-control password-control">
+        <button
+          type="button"
+          class="btn-toggle-password"
+          (click)="mostrarPasswordActual = !mostrarPasswordActual"
+          [attr.aria-label]="mostrarPasswordActual ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'"
+          [attr.aria-pressed]="mostrarPasswordActual">
+          <i class="bi" [ngClass]="mostrarPasswordActual ? 'bi-eye-slash' : 'bi-eye'"></i>
+        </button>
+      </div>
       <small *ngIf="isControlInvalid(passwordForm, 'passwordActual') && getControlError(passwordForm, 'passwordActual', 'required')" class="text-danger">
         La contraseña actual es requerida.
       </small>
@@ -54,7 +64,17 @@
 
     <div class="form-group">
       <label for="nuevaPassword">Nueva Contraseña</label>
-      <input type="password" id="nuevaPassword" formControlName="nuevaPassword" class="form-control">
+      <div class="password-input-wrapper">
+        <input [type]="mostrarNuevaPassword ? 'text' : 'password'" id="nuevaPassword" formControlName="nuevaPassword" class="form-control password-control">
+        <button
+          type="button"
+          class="btn-toggle-password"
+          (click)="mostrarNuevaPassword = !mostrarNuevaPassword"
+          [attr.aria-label]="mostrarNuevaPassword ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
+          [attr.aria-pressed]="mostrarNuevaPassword">
+          <i class="bi" [ngClass]="mostrarNuevaPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+        </button>
+      </div>
       <small *ngIf="isControlInvalid(passwordForm, 'nuevaPassword') && getControlError(passwordForm, 'nuevaPassword', 'required')" class="text-danger">
         La nueva contraseña es requerida.
       </small>
@@ -65,7 +85,17 @@
 
     <div class="form-group">
       <label for="confirmarPassword">Confirmar Nueva Contraseña</label>
-      <input type="password" id="confirmarPassword" formControlName="confirmarPassword" class="form-control">
+      <div class="password-input-wrapper">
+        <input [type]="mostrarConfirmarPassword ? 'text' : 'password'" id="confirmarPassword" formControlName="confirmarPassword" class="form-control password-control">
+        <button
+          type="button"
+          class="btn-toggle-password"
+          (click)="mostrarConfirmarPassword = !mostrarConfirmarPassword"
+          [attr.aria-label]="mostrarConfirmarPassword ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'"
+          [attr.aria-pressed]="mostrarConfirmarPassword">
+          <i class="bi" [ngClass]="mostrarConfirmarPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+        </button>
+      </div>
       <small *ngIf="isControlInvalid(passwordForm, 'confirmarPassword') && getControlError(passwordForm, 'confirmarPassword', 'required')" class="text-danger">
         Confirma la nueva contraseña.
       </small>

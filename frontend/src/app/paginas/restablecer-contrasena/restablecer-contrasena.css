@@ -1,0 +1,175 @@
+.auth-page {
+  display: flex;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+.branding-column {
+  flex-basis: 50%;
+  background-color: #fdf6f2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 40px;
+}
+
+.branding-content .logo-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  text-decoration: none;
+  margin-bottom: 20px;
+}
+
+.branding-content img {
+  height: 300px;
+  width: 300px;
+  border-radius: 80%;
+  object-fit: cover;
+}
+
+.branding-content h2 {
+  font-size: 36px;
+  color: #333;
+  margin: 0;
+}
+
+.branding-content .slogan {
+  font-size: 18px;
+  color: #777;
+  font-style: italic;
+}
+
+.form-column {
+  flex-basis: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
+
+.auth-form {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-form h2 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.auth-form .subtitle {
+  color: #777;
+  margin-bottom: 28px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper .password-control {
+  padding-right: 46px;
+}
+
+.password-input-wrapper .password-control.is-invalid {
+  padding-right: 74px;
+  background-position: right 2.75rem center;
+}
+
+.btn-toggle-password {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: #6c757d;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-toggle-password:hover,
+.btn-toggle-password:focus-visible {
+  color: #eb7221;
+  background-color: rgba(235, 114, 33, 0.1);
+  outline: none;
+}
+
+.btn-submit {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  background-color: #eb7221;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-submit:hover:not(:disabled) {
+  background-color: #d96416;
+}
+
+.btn-submit:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.auth-links a {
+  color: #eb7221;
+  text-decoration: none;
+}
+
+.auth-links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .auth-page {
+    flex-direction: column;
+  }
+
+  .branding-column,
+  .form-column {
+    flex-basis: auto;
+    width: 100%;
+    padding: 28px 20px;
+  }
+
+  .branding-content img {
+    height: 140px;
+    width: 140px;
+  }
+
+  .branding-content h2 {
+    font-size: 28px;
+  }
+}

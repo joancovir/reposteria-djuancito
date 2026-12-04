@@ -37,7 +37,22 @@
 
         <div class="form-group">
           <label for="password">Contraseña</label>
-          <input type="password" id="password" formControlName="password" placeholder="Mínimo 6 caracteres">
+          <div class="password-input-wrapper">
+            <input
+              [type]="mostrarPassword ? 'text' : 'password'"
+              id="password"
+              formControlName="password"
+              placeholder="Mínimo 6 caracteres"
+              class="password-control">
+            <button
+              type="button"
+              class="btn-toggle-password"
+              (click)="toggleMostrarPassword()"
+              [attr.aria-label]="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="mostrarPassword">
+              <i class="bi" [ngClass]="mostrarPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+            </button>
+          </div>
         </div>
         
         <button type="submit" class="btn-submit" [disabled]="registroForm.invalid">Registrarse</button>

@@ -59,8 +59,14 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
             // === CORS ===
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-            // === LOGIN Y REGISTRO ===
-            .requestMatchers("/api/usuarios/login", "/api/usuarios/registro").permitAll()
+            // === LOGIN, REGISTRO Y RECUPERACIÓN DE CONTRASEÑA ===
+            .requestMatchers(
+                "/api/usuarios/login",
+                "/api/usuarios/registro",
+                "/api/usuarios/recuperar-password",
+                "/api/usuarios/recuperar-password/validar",
+                "/api/usuarios/restablecer-password"
+            ).permitAll()
 
             // === PÚBLICOS (GET) ===
             .requestMatchers(HttpMethod.GET,

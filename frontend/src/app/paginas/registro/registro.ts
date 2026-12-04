@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 })
 export class RegistroComponent {
   registroForm: FormGroup;
+  mostrarPassword: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -29,6 +30,10 @@ export class RegistroComponent {
       telefono: [''], // No son requeridos, así que no necesitan Validators
       direccion: ['']
     });
+  }
+
+  toggleMostrarPassword(): void {
+    this.mostrarPassword = !this.mostrarPassword;
   }
 
   onSubmit(): void {

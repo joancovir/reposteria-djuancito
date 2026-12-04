@@ -3,8 +3,11 @@ package com.djuancito.reposteria.controlador;
 import com.djuancito.reposteria.entidad.*;
 import com.djuancito.reposteria.entidad.dto.AuthResponseDTO;
 import com.djuancito.reposteria.entidad.dto.PasswordChangeDTO;
+import com.djuancito.reposteria.entidad.dto.PasswordRecoveryRequestDTO;
+import com.djuancito.reposteria.entidad.dto.PasswordResetRequestDTO;
 import com.djuancito.reposteria.repositorio.UsuarioRepositorio;
 import com.djuancito.reposteria.servicio.JwtServicio;
+import com.djuancito.reposteria.servicio.PasswordRecoveryServicio;
 import com.djuancito.reposteria.servicio.UsuarioServicio;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -30,6 +33,7 @@ public class UsuarioControlador {
     @Autowired private AuthenticationManager authenticationManager;
     @Autowired private JwtServicio jwtServicio;
     @Autowired private UsuarioRepositorio usuarioRepositorio;
+    @Autowired private PasswordRecoveryServicio passwordRecoveryServicio;
 
     @PostMapping("/registro")
     public ResponseEntity<?> registrarUsuario(@RequestBody Usuario usuario) {
@@ -56,6 +60,56 @@ public class UsuarioControlador {
 
         String token = jwtServicio.generateToken(usuario, userDetails);
         return ResponseEntity.ok(new AuthResponseDTO(token));
+    }
+
+    @PostMapping("/recuperar-password")
+    public ResponseEntity<Map<String, String>> solicitarRecuperacionPassword(
+            @RequestBody(required = false) PasswordRecoveryRequestDTO request) {
+        try {
+            String email = request != null ? request.getEmail() : null;
+            passwordRecoveryServicio.solicitarRecuperacion(email);
+            return ResponseEntity.ok(Map.of(
+                    "message",
+                    "Si el correo electrónico está registrado, recibirás un enlace para restablecer tu contraseña."
+            ));
+        } catch (ResponseStatusException e) {
+            String mensaje = e.getReason() != null ? e.getReason() : "No se pudo procesar la solicitud.";
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", mensaje));
+        }
+    }
+
+    @GetMapping("/recuperar-password/validar")
+    public ResponseEntity<Map<String, Object>> validarTokenRecuperacion(@RequestParam(required = false) String token) {
+        try {
+            passwordRecoveryServicio.validarToken(token);
+            return ResponseEntity.ok(Map.of(
+                    "valid", true,
+                    "message", "Enlace de recuperación válido."
+            ));
+        } catch (ResponseStatusException e) {
+            String mensaje = e.getReason() != null ? e.getReason() : "El enlace de recuperación es inválido.";
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "valid", false,
+                    "message", mensaje
+            ));
+        }
+    }
+
+    @PostMapping("/restablecer-password")
+    public ResponseEntity<Map<String, String>> restablecerPassword(
+            @RequestBody(required = false) PasswordResetRequestDTO request) {
+        try {
+            String token = request != null ? request.getToken() : null;
+            String nuevaPassword = request != null ? request.getNuevaPassword() : null;
+            passwordRecoveryServicio.restablecerPassword(token, nuevaPassword);
+            return ResponseEntity.ok(Map.of(
+                    "message",
+                    "Tu contraseña ha sido restablecida exitosamente. Ya puedes iniciar sesión."
+            ));
+        } catch (ResponseStatusException e) {
+            String mensaje = e.getReason() != null ? e.getReason() : "No se pudo restablecer la contraseña.";
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", mensaje));
+        }
     }
 
     @GetMapping("/mi-perfil")

@@ -17,6 +17,7 @@ export class IniciarSesion implements OnInit {
   defaultClientUrl: string = '/cliente/pedidos';
   cargando: boolean = false;
   mensajeError: string = '';
+  mostrarPassword: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -33,6 +34,10 @@ export class IniciarSesion implements OnInit {
   }
 
   ngOnInit(): void {}
+
+  toggleMostrarPassword(): void {
+    this.mostrarPassword = !this.mostrarPassword;
+  }
 
   onSubmit(): void {
     if (this.loginForm.valid) {
