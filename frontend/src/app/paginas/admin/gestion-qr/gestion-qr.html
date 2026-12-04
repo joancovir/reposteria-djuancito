@@ -1,79 +1,95 @@
-<div class="qr-container">
- 1">
-  <h2>Gestión de QR Yape / Plin</h2>
-  
-  <button class="btn-nuevo" (click)="abrirModal()">+ Agregar QR</button>
+<div class="container-fluid py-4">
+  <div class="card shadow-lg border-0 rounded-4 admin-page-card">
+    <div class="card-header admin-page-header py-4 text-center">
+      <h3 class="mb-0"><i class="bi bi-qr-code"></i> Gestión de QR Yape / Plin</h3>
+    </div>
 
-  <div class="qr-grid">
-    <div *ngFor="let qr of qrs" class="qr-card" [class.inactivo]="!qr.activo">
-      <div class="qr-header">
-        <span class="tipo {{qr.tipo.toLowerCase()}}">{{qr.tipo}}</span>
-        <span class="estado" [class.activo]="qr.activo">
-          {{qr.activo ? 'ACTIVO' : 'INACTIVO'}}
-        </span>
-      </div>
-
-      <img [src]="qr.imagenUrl" alt="QR {{qr.tipo}}" class="qr-imagen">
-
-      <div class="info">
-        <p><strong>Teléfono:</strong> {{qr.telefono}}</p>
-        <p><strong>Propietario:</strong> {{qr.nombrePropietario}}</p>
-      </div>
-
-      <div class="acciones">
-        <button class="btn-edit" (click)="abrirModal(qr)">Editar</button>
-        <button class="btn-toggle" (click)="toggleActivo(qr)">
-          {{qr.activo ? 'Desactivar' : 'Activar'}}
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-end mb-4">
+        <button class="btn btn-admin-orange btn-lg" (click)="abrirModal()">
+          <i class="bi bi-plus-circle me-2"></i> Agregar QR
         </button>
       </div>
-    </div>
-  </div>
-</div>
 
-<!-- MODAL PERFECTO – NUNCA MÁS GRIS -->
-<div class="modal-directo" *ngIf="modalVisible" (click)="cerrarModal()">
-  <div class="modal-content-directo" (click)="$event.stopPropagation()">
-    
-    <div class="modal-header">
-      <h3 class="modal-title">{{ esEdicion ? 'Editar QR' : 'Nuevo QR' }}</h3>
-      <button class="btn-close-modal" (click)="cerrarModal()">×</button>
-    </div>
+      <div class="qr-grid" *ngIf="qrs.length > 0">
+        <div *ngFor="let qr of qrs" class="qr-card" [class.inactivo]="!qr.activo">
+          <div class="qr-header">
+            <span class="tipo {{qr.tipo.toLowerCase()}}">{{qr.tipo}}</span>
+            <span class="estado" [class.activo]="qr.activo">
+              {{qr.activo ? 'ACTIVO' : 'INACTIVO'}}
+            </span>
+          </div>
 
-    <div class="modal-body">
-      <div class="form-group">
-        <label>Tipo de pago</label>
-        <select [(ngModel)]="form.tipo" class="form-control">
-          <option value="YAPE">YAPE</option>
-          <option value="PLIN">PLIN</option>
-        </select>
-      </div>
+          <img [src]="qr.imagenUrl" alt="QR {{qr.tipo}}" class="qr-imagen">
 
-      <div class="form-group">
-        <label>Imagen del QR</label>
-        <input type="file" accept="image/*" (change)="onFileSelected($event)" class="form-control">
-        <div *ngIf="imagenPreview" class="preview">
-          <img [src]="imagenPreview" alt="Vista previa">
+          <div class="info">
+            <p><strong>Teléfono:</strong> {{qr.telefono}}</p>
+            <p><strong>Propietario:</strong> {{qr.nombrePropietario}}</p>
+          </div>
+
+          <div class="acciones">
+            <button class="btn btn-sm btn-admin-orange" (click)="abrirModal(qr)">
+              <i class="bi bi-pencil-square me-1"></i> Editar
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" (click)="toggleActivo(qr)">
+              {{qr.activo ? 'Desactivar' : 'Activar'}}
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <label>Teléfono</label>
-        <input type="text" [(ngModel)]="form.telefono" class="form-control" placeholder="999 999 999">
+      <div *ngIf="qrs.length === 0" class="alert alert-light border text-center py-4 mb-0">
+        No hay códigos QR registrados aún.
       </div>
+    </div>
+  </div>
 
-      <div class="form-group">
-        <label>Nombre del propietario</label>
-        <input type="text" [(ngModel)]="form.nombrePropietario" class="form-control">
-      </div>
+  <!-- MODAL -->
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.55)" *ngIf="modalVisible" (click)="cerrarModal()">
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content rounded-4 shadow border-0 overflow-hidden">
+        <div class="modal-header admin-modal-header">
+          <h5 class="modal-title fw-bold">{{ esEdicion ? 'Editar QR' : 'Nuevo QR' }}</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="cerrarModal()"></button>
+        </div>
 
-      <div class="form-check">
-        <input type="checkbox" [(ngModel)]="form.activo">
-        <label>Activo (visible para los clientes)</label>
-      </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Tipo de pago</label>
+            <select [(ngModel)]="form.tipo" class="form-select">
+              <option value="YAPE">YAPE</option>
+              <option value="PLIN">PLIN</option>
+            </select>
+          </div>
 
-      <div class="botones">
-        <button class="btn-cancel" (click)="cerrarModal()">Cancelar</button>
-        <button class="btn-guardar" (click)="guardar()">Guardar QR</button>
+          <div class="mb-3">
+            <label class="form-label fw-bold">Imagen del QR</label>
+            <input type="file" accept="image/*" (change)="onFileSelected($event)" class="form-control">
+            <div *ngIf="imagenPreview" class="preview text-center mt-3">
+              <img [src]="imagenPreview" alt="Vista previa" class="img-fluid rounded-3 border">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-bold">Teléfono</label>
+            <input type="text" [(ngModel)]="form.telefono" class="form-control" placeholder="999 999 999">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-bold">Nombre del propietario</label>
+            <input type="text" [(ngModel)]="form.nombrePropietario" class="form-control">
+          </div>
+
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="qrActivoCheck" [(ngModel)]="form.activo">
+            <label class="form-check-label fw-semibold" for="qrActivoCheck">Activo (visible para los clientes)</label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-admin-orange" (click)="guardar()">Guardar QR</button>
+        </div>
       </div>
     </div>
   </div>

@@ -1,136 +1,149 @@
-<div class="gestion-container py-4">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="text-primary fw-bold">Gestión de Pagos</h2>
-    <button class="btn btn-outline-primary btn-sm" (click)="refrescar()">
-      <i class="bi bi-arrow-clockwise"></i> Actualizar
-    </button>
-  </div>
+<div class="container-fluid py-4">
+  <div class="card shadow-lg border-0 rounded-4 admin-page-card">
+    <div class="card-header admin-page-header py-4 text-center">
+      <h3 class="mb-0"><i class="bi bi-credit-card"></i> Gestión de Pagos</h3>
+    </div>
 
-  <div class="filtros mb-4 d-flex gap-3 flex-wrap">
-    <input
-      type="text"
-      class="form-control"
-      placeholder="Buscar por ID pago, ID pedido, código..."
-      [(ngModel)]="buscar"
-      (input)="filtrarYPaginar()"
-      style="width: 380px;"
-    />
-    <select
-      class="form-select"
-      [(ngModel)]="estadoFiltro"
-      (change)="filtrarYPaginar()"
-      style="width: 220px;"
-    >
-      <option value="todos">Todos los estados</option>
-      <option value="pendiente_validacion">Pendiente</option>
-      <option value="validado">Validado</option>
-      <option value="rechazado">Rechazado</option>
-    </select>
-  </div>
+    <div class="card-body p-4">
+      <!-- BUSCADOR Y FILTROS -->
+      <div class="row g-3 align-items-center mb-4">
+        <div class="col-md-5">
+          <div class="input-group input-group-lg">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Buscar por ID pago, ID pedido, código..."
+              [(ngModel)]="buscar"
+              (input)="filtrarYPaginar()"
+            />
+          </div>
+        </div>
+        <div class="col-md-4">
+          <select
+            class="form-select form-select-lg"
+            [(ngModel)]="estadoFiltro"
+            (change)="filtrarYPaginar()"
+          >
+            <option value="todos">Todos los estados</option>
+            <option value="pendiente_validacion">Pendiente</option>
+            <option value="validado">Validado</option>
+            <option value="rechazado">Rechazado</option>
+          </select>
+        </div>
+        <div class="col-md-3 text-md-end">
+          <button class="btn btn-admin-orange btn-lg w-100 w-md-auto" (click)="refrescar()">
+            <i class="bi bi-arrow-clockwise me-2"></i> Actualizar
+          </button>
+        </div>
+      </div>
 
-  <div *ngIf="cargando" class="alert alert-info text-center">
-    Cargando pagos...
-  </div>
+      <div *ngIf="cargando" class="alert alert-light border text-center py-4">
+        Cargando pagos...
+      </div>
 
-  <div class="table-responsive" *ngIf="!cargando && pagosPaginados.length > 0">
-    <table class="table table-hover align-middle table-bordered">
-      <thead class="table-primary">
-        <tr>
-          <th>ID Pago</th>
-          <th>ID Pedido</th>
-          <th>Monto</th>
-          <th>Fecha</th>
-          <th>Método</th>
-          <th>Cód. Operación</th>
-          <th>Tipo</th>
-          <th>Estado</th>
-          <th class="text-center">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let p of pagosPaginados">
-          <td><strong>#{{ p.pagoId }}</strong></td>
-          <td><strong class="text-info">#{{ p.pedidoId || '-' }}</strong></td>
-          <td class="fw-bold text-success">S/ {{ p.montoAbonado | number:'1.2-2' }}</td>
-          <td>{{ p.fechaPago | date:'dd/MM/yyyy HH:mm' }}</td>
+      <div class="table-responsive admin-table-responsive" *ngIf="!cargando && pagosPaginados.length > 0">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>ID Pago</th>
+              <th>ID Pedido</th>
+              <th>Monto</th>
+              <th>Fecha</th>
+              <th>Método</th>
+              <th>Cód. Operación</th>
+              <th>Tipo</th>
+              <th>Estado</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of pagosPaginados">
+              <td><strong>#{{ p.pagoId }}</strong></td>
+              <td><strong class="text-admin-orange">#{{ p.pedidoId || '-' }}</strong></td>
+              <td class="fw-bold text-success">S/ {{ p.montoAbonado | number:'1.2-2' }}</td>
+              <td>{{ p.fechaPago | date:'dd/MM/yyyy HH:mm' }}</td>
 
-          <!-- SELECT PARA CAMBIAR MÉTODO -->
-          <td>
-            <select
-              class="form-select form-select-sm"
-              [(ngModel)]="p.metodo"
-              (change)="actualizarMetodo(p)"
-              [disabled]="p.estado === 'validado'"
-            >
-              <option value="PENDIENTE">PENDIENTE</option>
-              <option value="yape">YAPE</option>
-              <option value="plin">PLIN</option>
-              <option value="efectivo">EFECTIVO</option>
-            </select>
-          </td>
+              <td>
+                <select
+                  class="form-select form-select-sm"
+                  [(ngModel)]="p.metodo"
+                  (change)="actualizarMetodo(p)"
+                  [disabled]="p.estado === 'validado'"
+                >
+                  <option value="PENDIENTE">PENDIENTE</option>
+                  <option value="yape">YAPE</option>
+                  <option value="plin">PLIN</option>
+                  <option value="efectivo">EFECTIVO</option>
+                </select>
+              </td>
 
-          <td>
-            <code class="bg-light px-2 py-1 rounded">{{ p.codigoOperacion || '-' }}</code>
-          </td>
+              <td>
+                <code class="bg-light px-2 py-1 rounded text-dark">{{ p.codigoOperacion || '-' }}</code>
+              </td>
 
-          <td>
-            <span
-              class="badge fs-6"
-              [ngClass]="p.tipoPago === 'GARANTIA' ? 'bg-warning text-dark' : 'bg-success'"
-            >
-              {{ p.tipoPago || 'TOTAL' }}
-            </span>
-          </td>
+              <td>
+                <span
+                  class="badge fs-6"
+                  [ngClass]="p.tipoPago === 'GARANTIA' ? 'bg-warning text-dark' : 'bg-success'"
+                >
+                  {{ p.tipoPago || 'TOTAL' }}
+                </span>
+              </td>
 
-          <td>
-            <span class="badge fs-6" [ngClass]="estadoColor(p.estado)">
-              {{ p.estado.replace('_', ' ') | titlecase }}
-            </span>
-          </td>
+              <td>
+                <span class="badge fs-6" [ngClass]="estadoColor(p.estado)">
+                  {{ p.estado.replace('_', ' ') | titlecase }}
+                </span>
+              </td>
 
-          <td class="text-center">
-            <button
-              class="btn btn-success btn-sm me-2"
-              (click)="cambiarEstado(p, 'validado')"
-              [disabled]="p.estado === 'validado'"
-            >
-              Validar
-            </button>
-            <button
-              class="btn btn-danger btn-sm"
-              (click)="cambiarEstado(p, 'rechazado')"
-              [disabled]="p.estado === 'rechazado'"
-            >
-              Rechazar
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+              <td class="text-center">
+                <div class="d-flex justify-content-center gap-2">
+                  <button
+                    class="btn btn-success btn-sm"
+                    (click)="cambiarEstado(p, 'validado')"
+                    [disabled]="p.estado === 'validado'"
+                  >
+                    <i class="bi bi-check-lg me-1"></i> Validar
+                  </button>
+                  <button
+                    class="btn btn-danger btn-sm"
+                    (click)="cambiarEstado(p, 'rechazado')"
+                    [disabled]="p.estado === 'rechazado'"
+                  >
+                    <i class="bi bi-x-lg me-1"></i> Rechazar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-  <!-- Paginación -->
-  <div class="d-flex justify-content-center mt-4" *ngIf="totalPaginas() > 1">
-    <button
-      class="btn btn-outline-primary me-3"
-      [disabled]="paginaActual === 1"
-      (click)="paginaActual = paginaActual - 1"
-    >
-      Anterior
-    </button>
-    <span class="fw-bold align-self-center">
-      Página {{ paginaActual }} de {{ totalPaginas() }}
-    </span>
-    <button
-      class="btn btn-outline-primary ms-3"
-      [disabled]="paginaActual === totalPaginas()"
-      (click)="paginaActual = paginaActual + 1"
-    >
-      Siguiente
-    </button>
-  </div>
+      <!-- Paginación -->
+      <div class="d-flex justify-content-center align-items-center mt-4 gap-3" *ngIf="totalPaginas() > 1">
+        <button
+          class="btn btn-outline-admin-orange"
+          [disabled]="paginaActual === 1"
+          (click)="paginaActual = paginaActual - 1"
+        >
+          Anterior
+        </button>
+        <span class="fw-bold">
+          Página {{ paginaActual }} de {{ totalPaginas() }}
+        </span>
+        <button
+          class="btn btn-outline-admin-orange"
+          [disabled]="paginaActual === totalPaginas()"
+          (click)="paginaActual = paginaActual + 1"
+        >
+          Siguiente
+        </button>
+      </div>
 
-  <div *ngIf="!cargando && pagos.length === 0" class="alert alert-info text-center mt-5">
-    No hay pagos registrados aún.
+      <div *ngIf="!cargando && pagos.length === 0" class="alert alert-light border text-center py-4 mb-0">
+        No hay pagos registrados aún.
+      </div>
+    </div>
   </div>
 </div>

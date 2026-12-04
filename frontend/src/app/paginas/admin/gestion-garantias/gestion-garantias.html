@@ -1,67 +1,84 @@
-<div class="container">
-  <h2 class="titulo">Gestión Completa de Garantías</h2>
-
-  <!-- GARANTÍA ACTUAL QUE PAGA EL CLIENTE -->
-  <div class="card-principal">
-    <h3>Garantía que paga el cliente</h3>
-    <div class="valor-grande">
-      <strong>{{ garantiaPrincipal?.porcentaje || 50 }}%</strong>
+<div class="container-fluid py-4">
+  <div class="card shadow-lg border-0 rounded-4 admin-page-card">
+    <div class="card-header admin-page-header py-4 text-center">
+      <h3 class="mb-0"><i class="bi bi-shield-check"></i> Gestión de Garantías</h3>
     </div>
-    <p>Este es el porcentaje que el cliente debe pagar al hacer un pedido personalizado</p>
+
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-end mb-4">
+        <button class="btn btn-admin-orange btn-lg" (click)="abrirModal()">
+          <i class="bi bi-plus-circle me-2"></i> Nueva Opción
+        </button>
+      </div>
+
+      <!-- GARANTÍA ACTUAL QUE PAGA EL CLIENTE -->
+      <div class="card-principal mb-4">
+        <h4 class="fw-bold mb-2">Garantía que paga el cliente</h4>
+        <div class="valor-grande">
+          <strong>{{ garantiaPrincipal?.porcentaje || 50 }}%</strong>
+        </div>
+        <p class="mb-0 text-muted">Este es el porcentaje que el cliente debe pagar al hacer un pedido personalizado</p>
+      </div>
+
+      <!-- LISTA DE OPCIONES -->
+      <div class="opciones-grid">
+        <div *ngFor="let opcion of opciones" class="opcion-card"
+             [class.principal]="opcion.esPrincipal"
+             [class.inactiva]="!opcion.activo">
+
+          <div class="header">
+            <span class="porcentaje">{{ opcion.porcentaje }}%</span>
+            <span class="badge" [class.principal]="opcion.esPrincipal">
+              {{ opcion.esPrincipal ? 'PRINCIPAL' : (opcion.activo ? 'ACTIVA' : 'INACTIVA') }}
+            </span>
+          </div>
+
+          <p class="descripcion">{{ opcion.descripcion || 'Sin descripción' }}</p>
+
+          <div class="acciones">
+            <button class="btn btn-sm btn-admin-orange" (click)="establecerPrincipal(opcion)"
+                    *ngIf="!opcion.esPrincipal">
+              Hacer Principal
+            </button>
+            <button class="btn btn-sm btn-outline-admin-orange" (click)="abrirModal(opcion)">Editar</button>
+            <button class="btn btn-sm btn-outline-secondary" (click)="toggleActivo(opcion)">
+              {{ opcion.activo ? 'Desactivar' : 'Activar' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- LISTA DE OPCIONES -->
-  <div class="opciones-grid">
-    <button class="btn-nuevo" (click)="abrirModal()">+ Nueva Opción</button>
+  <!-- MODAL -->
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.55)" *ngIf="modalVisible" (click)="cerrarModal()">
+    <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+      <div class="modal-content rounded-4 shadow border-0 overflow-hidden">
+        <div class="modal-header admin-modal-header">
+          <h5 class="modal-title fw-bold">
+            {{ esEdicion ? 'Editar Opción' : 'Nueva Opción de Garantía' }}
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="cerrarModal()"></button>
+        </div>
 
-    <div *ngFor="let opcion of opciones" class="opcion-card"
-         [class.principal]="opcion.esPrincipal"
-         [class.inactiva]="!opcion.activo">
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-bold">Porcentaje (%)</label>
+            <input type="number" class="form-control" [(ngModel)]="form.porcentaje" min="1" max="100">
+          </div>
 
-      <div class="header">
-        <span class="porcentaje">{{ opcion.porcentaje }}%</span>
-        <span class="badge" [class.principal]="opcion.esPrincipal">
-          {{ opcion.esPrincipal ? 'PRINCIPAL' : (opcion.activo ? 'ACTIVA' : 'INACTIVA') }}
-        </span>
-      </div>
+          <div class="mb-2">
+            <label class="form-label fw-bold">Descripción (opcional)</label>
+            <input type="text" class="form-control" [(ngModel)]="form.descripcion">
+          </div>
+        </div>
 
-      <p class="descripcion">{{ opcion.descripcion || 'Sin descripción' }}</p>
-
-      <div class="acciones">
-        <button class="btn-principal" (click)="establecerPrincipal(opcion)"
-                *ngIf="!opcion.esPrincipal">
-          Hacer Principal
-        </button>
-        <button class="btn-edit" (click)="abrirModal(opcion)">Editar</button>
-        <button class="btn-toggle" (click)="toggleActivo(opcion)">
-          {{ opcion.activo ? 'Desactivar' : 'Activar' }}
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-directo" *ngIf="modalVisible" (click)="cerrarModal()">
-  <div class="modal-content-directo" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      {{ esEdicion ? 'Editar Opción' : 'Nueva Opción de Garantía' }}
-    </div>
-    
-    <div class="modal-body">
-      <div class="form-group">
-        <label>Porcentaje (%)</label>
-        <input type="number" [(ngModel)]="form.porcentaje" min="1" max="100">
-      </div>
-      
-      <div class="form-group">
-        <label>Descripción (opcional)</label>
-        <input type="text" [(ngModel)]="form.descripcion">
-      </div>
-
-      <div class="botones">
-        <button class="btn-cancel" (click)="cerrarModal()">Cancelar</button>
-        <button class="btn-guardar" (click)="guardar()">
-          {{ esEdicion ? 'Actualizar' : 'Crear' }}
-        </button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-admin-orange" (click)="guardar()">
+            {{ esEdicion ? 'Actualizar' : 'Crear' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

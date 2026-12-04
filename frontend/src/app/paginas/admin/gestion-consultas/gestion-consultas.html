@@ -1,57 +1,74 @@
-<div class="gestion-container">
-  <h2>Gestión de Consultas</h2>
+<div class="container-fluid py-4">
+  <div class="card shadow-lg border-0 rounded-4 admin-page-card">
+    <div class="card-header admin-page-header py-4 text-center">
+      <h3 class="mb-0"><i class="bi bi-chat-dots"></i> Gestión de Consultas</h3>
+    </div>
 
-  <div *ngIf="isLoading" class="loading">Cargando consultas...</div>
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-end mb-4">
+        <button class="btn btn-admin-orange btn-lg" (click)="cargarConsultas()">
+          <i class="bi bi-arrow-clockwise me-2"></i> Actualizar
+        </button>
+      </div>
 
-  <div *ngIf="errorMensaje" class="alert alert-danger">
-    {{ errorMensaje }}
+      <div *ngIf="isLoading" class="alert alert-light border text-center py-4">Cargando consultas...</div>
+
+      <div *ngIf="errorMensaje" class="alert alert-danger">
+        {{ errorMensaje }}
+      </div>
+
+      <div *ngIf="!isLoading && listaDeConsultas.length > 0" class="table-responsive admin-table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>ID</th>
+              <th>Cliente</th>
+              <th>Asunto</th>
+              <th>Estado</th>
+              <th>Prioridad</th>
+              <th>Fecha</th>
+              <th class="text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let consulta of listaDeConsultas">
+              <td><strong>CONS-{{ consulta.contactoId }}</strong></td>
+              <td>
+                <strong>{{ consulta.nombre || 'N/A' }}</strong>
+                <small class="text-muted d-block">{{ consulta.email || '-' }}</small>
+              </td>
+              <td style="max-width: 300px; white-space: normal;">
+                {{ consulta.mensaje | slice:0:50 }}{{ consulta.mensaje.length > 50 ? '...' : '' }}
+              </td>
+              <td>
+                <span class="badge fs-6" [ngClass]="getEstadoClass(consulta.estado)">
+                  {{ consulta.estado | titlecase }}
+                </span>
+              </td>
+              <td>
+                <span class="badge fs-6" [ngClass]="getPrioridadClass(consulta.contactoId)">
+                  {{ getPrioridadTexto(consulta.contactoId) }}
+                </span>
+              </td>
+              <td>{{ consulta.fecha | date:'yyyy-MM-dd' }}</td>
+              <td class="text-center">
+                <div class="d-flex justify-content-center gap-2">
+                  <button class="btn btn-sm btn-outline-secondary" (click)="verConsulta(consulta)" title="Ver Detalles">
+                    <i class="bi bi-eye-fill me-1"></i> Ver
+                  </button>
+                  <button class="btn btn-sm btn-admin-orange" (click)="editarConsulta(consulta)" title="Editar Consulta">
+                    <i class="bi bi-pencil-square me-1"></i> Editar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="!isLoading && listaDeConsultas.length === 0 && !errorMensaje" class="alert alert-light border text-center py-4 mb-0">
+        No hay consultas para mostrar.
+      </div>
+    </div>
   </div>
-
-  <div *ngIf="!isLoading && listaDeConsultas.length > 0" class="table-responsive">
-    <table class="table table-hover">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Cliente</th>
-          <th>Asunto</th>
-          <th>Estado</th>
-          <th>Prioridad</th> <th>Fecha</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let consulta of listaDeConsultas">
-          <td>CONS-{{ consulta.contactoId }}</td>
-          <td>
-            {{ consulta.nombre || 'N/A' }} <br>
-            <small>{{ consulta.email || '-' }}</small>
-          </td>
-          <td>{{ consulta.mensaje | slice:0:50 }}{{ consulta.mensaje.length > 50 ? '...' : '' }}</td> <td>
-            <span class="badge" [ngClass]="getEstadoClass(consulta.estado)">
-              {{ consulta.estado | titlecase }}
-            </span>
-          </td>
-          <td>
-            <span class="badge" [ngClass]="getPrioridadClass(consulta.contactoId)">
-              {{ getPrioridadTexto(consulta.contactoId) }}
-            </span>
-          </td>
-          <td>{{ consulta.fecha | date:'yyyy-MM-dd' }}</td>
-          <td>
-            <button class="btn-action btn-view" (click)="verConsulta(consulta)" title="Ver Detalles">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-eye-fill" viewBox="0 0 16 16"><path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/><path d="M0 8s3-5.5 8-5.5S16 8 16 8s-3 5.5-8 5.5S0 8 0 8m8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7"/></svg>
-            </button>
-            <button class="btn-action btn-edit" (click)="editarConsulta(consulta)" title="Editar Consulta">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil-fill" viewBox="0 0 16 16"><path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.5.5 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11z"/></svg>
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div *ngIf="!isLoading && listaDeConsultas.length === 0 && !errorMensaje" class="alert alert-info">
-    No hay consultas para mostrar.
-  </div>
-
 </div>

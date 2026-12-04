@@ -77,7 +77,7 @@
 .btn-action:hover {
   opacity: 1;
 }
-.btn-view:hover { color: #007bff; } 
+.btn-view:hover { color: #fd7e14; } 
 .btn-edit:hover { color: #ffc107; } 
 
 .btn-action svg {
@@ -140,9 +140,10 @@
 body.modal-open {
   overflow: hidden;
 }.btn-icon {
-  width: 90px;
+  min-width: 96px;
   height: 40px;
-  display: flex;
+  padding: 0.4rem 0.85rem;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);

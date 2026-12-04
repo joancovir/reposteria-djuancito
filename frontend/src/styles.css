@@ -88,3 +88,116 @@ app-carrusel-principal .carousel-control-next:hover {
     display: none !important;
   }
 }
+
+/* === TEMA COMPARTIDO DEL PANEL DE ADMINISTRADOR (NARANJA) === */
+.admin-page-card {
+  border: 0 !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.14) !important;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.admin-page-header {
+  background: linear-gradient(135deg, #fd7e14 0%, #eb7221 100%) !important;
+  color: #ffffff !important;
+  padding: 1.5rem 1.5rem !important;
+  text-align: center;
+  border-bottom: none !important;
+}
+
+.admin-page-header h3,
+.admin-page-header .h3 {
+  margin: 0;
+  font-weight: 700;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.bg-admin-orange {
+  background: linear-gradient(135deg, #fd7e14 0%, #eb7221 100%) !important;
+  color: #ffffff !important;
+}
+
+.text-admin-orange {
+  color: #eb7221 !important;
+}
+
+.btn-admin-orange {
+  background-color: #fd7e14 !important;
+  border-color: #fd7e14 !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-admin-orange:hover,
+.btn-admin-orange:focus {
+  background-color: #eb7221 !important;
+  border-color: #eb7221 !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(253, 126, 20, 0.35);
+}
+
+.btn-admin-orange:disabled {
+  background-color: #fdb87d !important;
+  border-color: #fdb87d !important;
+  color: #ffffff !important;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-outline-admin-orange {
+  color: #eb7221 !important;
+  border-color: #fd7e14 !important;
+  background-color: transparent !important;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-outline-admin-orange:hover:not(:disabled) {
+  background-color: #fd7e14 !important;
+  border-color: #fd7e14 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-admin-orange:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-avatar-circle {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fd7e14 0%, #eb7221 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-table-responsive {
+  background-color: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+}
+
+.admin-page-card .form-control:focus,
+.admin-page-card .form-select:focus {
+  border-color: #fd7e14;
+  box-shadow: 0 0 0 0.2rem rgba(253, 126, 20, 0.22);
+}
+
+.admin-modal-header {
+  background: linear-gradient(135deg, #fd7e14 0%, #eb7221 100%);
+  color: #ffffff;
+  border-bottom: none;
+}
