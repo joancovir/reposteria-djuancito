@@ -9,6 +9,8 @@ import com.djuancito.reposteria.repositorio.UsuarioRepositorio;
 import com.djuancito.reposteria.servicio.JwtServicio;
 import com.djuancito.reposteria.servicio.PasswordRecoveryServicio;
 import com.djuancito.reposteria.servicio.UsuarioServicio;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +30,8 @@ import java.util.Map;
 @RequestMapping("/api/usuarios")
 @CrossOrigin(origins = "*")
 public class UsuarioControlador {
+
+    private static final Logger log = LoggerFactory.getLogger(UsuarioControlador.class);
 
     @Autowired private UsuarioServicio usuarioServicio;
     @Autowired private AuthenticationManager authenticationManager;
@@ -75,6 +79,12 @@ public class UsuarioControlador {
         } catch (ResponseStatusException e) {
             String mensaje = e.getReason() != null ? e.getReason() : "No se pudo procesar la solicitud.";
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", mensaje));
+        } catch (Exception e) {
+            log.error("Error inesperado al procesar la solicitud de recuperación de contraseña", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "message",
+                    "No se pudo procesar la solicitud en este momento. Intenta nuevamente más tarde."
+            ));
         }
     }
 

@@ -65,6 +65,36 @@ class UsuarioControladorTest {
     }
 
     @Test
+    void solicitarRecuperacionPassword_errorProveedorCorreo_noRespondeComoEnviado() throws Exception {
+        doThrow(new ResponseStatusException(
+                HttpStatus.BAD_GATEWAY,
+                "No se pudo enviar el correo de recuperación en este momento. Intenta nuevamente más tarde."
+        )).when(passwordRecoveryServicio).solicitarRecuperacion("cliente@correo.com");
+
+        mockMvc.perform(post("/api/usuarios/recuperar-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"cliente@correo.com\"}"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value(
+                        "No se pudo enviar el correo de recuperación en este momento. Intenta nuevamente más tarde."
+                ));
+    }
+
+    @Test
+    void solicitarRecuperacionPassword_errorInesperado_retorna500ConMensajeSeguro() throws Exception {
+        doThrow(new RuntimeException("Falla interna"))
+                .when(passwordRecoveryServicio).solicitarRecuperacion("cliente@correo.com");
+
+        mockMvc.perform(post("/api/usuarios/recuperar-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"cliente@correo.com\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value(
+                        "No se pudo procesar la solicitud en este momento. Intenta nuevamente más tarde."
+                ));
+    }
+
+    @Test
     void validarTokenRecuperacion_tokenExpirado_retorna400ConMensajeClaro() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "El enlace de recuperación ha expirado. Solicita uno nuevo."))

@@ -1,76 +1,145 @@
 package com.djuancito.reposteria.servicio;
 
-import jakarta.mail.internet.MimeMessage;
+import com.djuancito.reposteria.config.ResendProperties;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.HtmlUtils;
 
-import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class EmailServicio {
 
     private static final Logger log = LoggerFactory.getLogger(EmailServicio.class);
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final String EMAIL_SEND_ERROR_MESSAGE =
+            "No se pudo enviar el correo de recuperación en este momento. Intenta nuevamente más tarde.";
 
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
-    private final String mailHost;
-    private final String mailUsername;
-    private final String fromEmail;
+    private final ResendProperties resendProperties;
+    private final RestClient restClient;
 
     @Autowired
-    public EmailServicio(
-            ObjectProvider<JavaMailSender> mailSenderProvider,
-            @Value("${spring.mail.host:}") String mailHost,
-            @Value("${spring.mail.username:}") String mailUsername,
-            @Value("${app.password-reset.from-email:no-reply@djuancito.com}") String fromEmail) {
-        this.mailSenderProvider = mailSenderProvider;
-        this.mailHost = mailHost;
-        this.mailUsername = mailUsername;
-        this.fromEmail = fromEmail;
+    public EmailServicio(ResendProperties resendProperties, RestClient.Builder restClientBuilder) {
+        this(resendProperties, restClientBuilder.clone()
+                .requestFactory(createRequestFactory())
+                .build());
+    }
+
+    EmailServicio(ResendProperties resendProperties, RestClient restClient) {
+        this.resendProperties = resendProperties;
+        this.restClient = restClient;
+    }
+
+    private static SimpleClientHttpRequestFactory createRequestFactory() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout((int) Duration.ofSeconds(5).toMillis());
+        factory.setReadTimeout((int) Duration.ofSeconds(10).toMillis());
+        return factory;
     }
 
     /**
-     * Envía el correo de recuperación de contraseña si el servidor SMTP está configurado.
-     * No registra tokens ni enlaces sensibles en los logs.
+     * Envía el correo de recuperación de contraseña mediante la API HTTPS de Resend.
+     * No registra tokens, enlaces sensibles, contraseñas ni claves API en los logs.
      */
     public void enviarCorreoRecuperacion(String destinatario, String nombreUsuario, String enlaceRecuperacion, long minutosExpiracion) {
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null || mailHost == null || mailHost.isBlank()) {
-            log.warn("SMTP no configurado (MAIL_HOST vacío). No se pudo enviar el correo de recuperación.");
-            return;
+        if (resendProperties == null || !resendProperties.isConfigured()) {
+            log.error("Resend no está configurado (RESEND_API_KEY vacío). No se pudo enviar el correo de recuperación.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "El servicio de correo no está disponible en este momento. Intenta nuevamente más tarde."
+            );
         }
 
+        if (!hasText(destinatario) || !hasText(enlaceRecuperacion)) {
+            log.error("Parámetros inválidos al intentar enviar el correo de recuperación.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo procesar el envío del correo.");
+        }
+
+        String remitente = resendProperties.getResolvedFromEmail();
+        String endpoint = resendProperties.getNormalizedBaseUrl() + "/emails";
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("from", remitente);
+        payload.put("to", List.of(destinatario.trim()));
+        payload.put("subject", "Recuperación de contraseña - Repostería D'Juancito");
+        payload.put("html", construirHtmlRecuperacion(nombreUsuario, enlaceRecuperacion, minutosExpiracion));
+
         try {
-            MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
+            JsonNode response = restClient.post()
+                    .uri(endpoint)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + resendProperties.getApiKey().trim())
+                    .header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .body(JsonNode.class);
 
-            String remitente = resolverRemitente();
-            helper.setFrom(remitente);
-            helper.setTo(destinatario);
-            helper.setSubject("Recuperación de contraseña - Repostería D'Juancito");
-            helper.setText(construirHtmlRecuperacion(nombreUsuario, enlaceRecuperacion, minutosExpiracion), true);
+            String emailId = response != null ? response.path("id").asText(null) : null;
+            if (!hasText(emailId)) {
+                log.error("Resend respondió sin identificador de correo (id) al enviar el correo de recuperación.");
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, EMAIL_SEND_ERROR_MESSAGE);
+            }
 
-            mailSender.send(mimeMessage);
-            log.info("Correo de recuperación enviado correctamente.");
+            log.info("Correo de recuperación enviado correctamente mediante Resend. emailId={}", emailId);
+        } catch (ResponseStatusException ex) {
+            throw ex;
+        } catch (RestClientResponseException ex) {
+            String detalleSeguro = extraerDetalleErrorSeguro(ex.getResponseBodyAsString());
+            log.error("Resend devolvió un error al enviar el correo de recuperación (HTTP {}, detalle={})",
+                    ex.getStatusCode().value(), detalleSeguro, ex);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, EMAIL_SEND_ERROR_MESSAGE, ex);
+        } catch (RestClientException ex) {
+            log.error("Error de comunicación HTTPS con Resend al enviar el correo de recuperación", ex);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, EMAIL_SEND_ERROR_MESSAGE, ex);
         } catch (Exception ex) {
-            log.error("Error al enviar el correo de recuperación por SMTP: {}", ex.getMessage());
+            log.error("Error inesperado al enviar el correo de recuperación mediante Resend", ex);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, EMAIL_SEND_ERROR_MESSAGE, ex);
         }
     }
 
-    private String resolverRemitente() {
-        if (fromEmail != null && !fromEmail.isBlank()) {
-            return fromEmail.trim();
+    private String extraerDetalleErrorSeguro(String responseBody) {
+        if (!hasText(responseBody)) {
+            return "sin detalle";
         }
-        if (mailUsername != null && !mailUsername.isBlank()) {
-            return mailUsername.trim();
+        String detalle;
+        try {
+            JsonNode root = OBJECT_MAPPER.readTree(responseBody);
+            String name = root.path("name").asText("");
+            String message = root.path("message").asText("");
+            if (hasText(name) || hasText(message)) {
+                detalle = (hasText(name) ? name : "error") + ": " + (hasText(message) ? message : "sin mensaje");
+            } else {
+                detalle = responseBody;
+            }
+        } catch (Exception ignored) {
+            detalle = responseBody;
         }
-        return "no-reply@djuancito.com";
+
+        String apiKey = resendProperties != null ? resendProperties.getApiKey() : null;
+        if (hasText(apiKey)) {
+            detalle = detalle.replace(apiKey.trim(), "[PROTECTED]");
+        }
+        detalle = detalle.replaceAll("[\\r\\n]+", " ").trim();
+        return detalle.length() > 300 ? detalle.substring(0, 300) + "..." : detalle;
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private String construirHtmlRecuperacion(String nombreUsuario, String enlaceRecuperacion, long minutosExpiracion) {

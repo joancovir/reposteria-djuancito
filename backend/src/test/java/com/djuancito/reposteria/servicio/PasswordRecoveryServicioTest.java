@@ -118,6 +118,37 @@ class PasswordRecoveryServicioTest {
     }
 
     @Test
+    void solicitarRecuperacion_conFrontendPublicoYErrorEnEmail_propagaExcepcion() {
+        PasswordRecoveryServicio servicioPublico = new PasswordRecoveryServicio(
+                usuarioRepositorio,
+                passwordEncoder,
+                emailServicio,
+                TEST_SECRET,
+                "https://djuancito.onrender.com/",
+                30,
+                Clock.fixed(relojActual.get(), ZoneOffset.UTC)
+        );
+        Usuario usuario = crearUsuario("ana@correo.com", "ClaveAnterior1");
+        when(usuarioRepositorio.findByEmailIgnoreCase("ana@correo.com")).thenReturn(Optional.of(usuario));
+        doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Error al enviar correo"))
+                .when(emailServicio)
+                .enviarCorreoRecuperacion(eq("ana@correo.com"), eq("Ana López"), anyString(), eq(30L));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> servicioPublico.solicitarRecuperacion("ana@correo.com"));
+        assertEquals(HttpStatus.BAD_GATEWAY, ex.getStatusCode());
+
+        ArgumentCaptor<String> enlaceCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailServicio).enviarCorreoRecuperacion(
+                eq("ana@correo.com"),
+                eq("Ana López"),
+                enlaceCaptor.capture(),
+                eq(30L)
+        );
+        assertTrue(enlaceCaptor.getValue().startsWith("https://djuancito.onrender.com/restablecer-contrasena?token="));
+    }
+
+    @Test
     void restablecerPassword_tokenValido_actualizaPasswordYBloqueaReuso() {
         Usuario usuario = crearUsuario("ana@correo.com", "ClaveAnterior1");
         when(usuarioRepositorio.findByEmailIgnoreCase("ana@correo.com")).thenReturn(Optional.of(usuario));
